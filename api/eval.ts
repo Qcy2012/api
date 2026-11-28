@@ -1,3 +1,4 @@
+import { evalRatelimit } from '../src/lib/rate-limit';
 import { runSandboxedLua } from '../src/native/sandbox';
 
 export default async function handler(req: any, res: any) {
@@ -12,7 +13,7 @@ export default async function handler(req: any, res: any) {
   res.setHeader('X-RateLimit-Reset', reset);
   
   if (!success) {
-    return res.status(429).json({ error: 'Too many requests. Please slow down.' });
+    return res.status(429).json({ error: 'Too many requests. Please wait for some time.' });
   }
 
   res.setHeader('Access-Control-Allow-Origin', '*');
