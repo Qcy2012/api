@@ -4,8 +4,17 @@ import { runSandboxedLua } from '../src/native/sandbox';
 export default async function handler(req: any, res: any) {
   // 获取客户端 IP（Vercel 会通过 x-forwarded-for 传递）
   const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || 'anonymous';
-  
-  const { success, limit, remaining, reset } = await evalRatelimit.limit(ip);
+
+  let rateLimitResult;
+  try {
+    const { evalRatelimit } = await import('../src/lib/rate-limit');
+    rateLimitResult = await evalRatelimit.limit(ip);
+  } catch (err) {
+    console.error('Rate limit check failed, allowing request:', err);
+    rateLimitResult = { success: true, limit: 0, remaining: 0, reset: 0 };
+  }
+
+  const { success, limit, remaining, reset } = rateLimitResult;
   
   // 设置标准的限流响应头，方便前端感知
   res.setHeader('X-RateLimit-Limit', limit);

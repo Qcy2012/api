@@ -334,30 +334,42 @@ print(string.format('{"name":"%s","score":%d}', t.name, t.score))</textarea>
       
       btn.classList.add('loading');
       out.className = 'result-box active';
-      out.textContent = '生成图像并请求 WASM 编码...';
+      out.textContent = '生成随机图像并请求 WASM 编码...';
       imgPreview.style.display = 'none';
 
       try {
-        // 1. 用 Canvas 生成一张 256x256 测试图
+        // 1. 创建 Canvas
         const width = 256, height = 256;
         const canvas = document.createElement('canvas');
         canvas.width = width; canvas.height = height;
         const ctx = canvas.getContext('2d');
         
-        // 绘制一个渐变色块
-        const gradient = ctx.createLinearGradient(0, 0, width, height);
-        gradient.addColorStop(0, '#6366f1');
-        gradient.addColorStop(1, '#34d399');
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, width, height);
+        // ================= 随机生成逻辑 =================
+        // 方案一：随机纯色 (取消下面两行注释即可)
+        // const randomColor = '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0');
+        // ctx.fillStyle = randomColor;
+        // ctx.fillRect(0, 0, width, height);
+
+        // 方案二：随机雪花噪点 (当前启用)
+        const imageData = ctx.createImageData(width, height);
+        for (let i = 0; i < imageData.data.length; i += 4) {
+          imageData.data[i] = Math.random() * 255;     // R
+          imageData.data[i+1] = Math.random() * 255;   // G
+          imageData.data[i+2] = Math.random() * 255;   // B
+          imageData.data[i+3] = 255;                   // Alpha (不透明)
+        }
+        ctx.putImageData(imageData, 0, 0);
+        // ==============================================
         
         // 2. 提取 RGBA 数据并转 Base64
-        const imageData = ctx.getImageData(0, 0, width, height);
-        // 注意：如果图片较大，直接 String.fromCharCode(...data) 会爆栈，这里用循环处理
+        const finalImageData = ctx.getImageData(0, 0, width, height);
         let binary = '';
-        const bytes = new Uint8Array(imageData.data.buffer);
-        for (let i = 0; i < bytes.byteLength; i++) {
-            binary += String.fromCharCode(bytes[i]);
+        const bytes = new Uint8Array(finalImageData.data.buffer);
+        
+        // 使用分块处理，防止大数组在 String.fromCharCode 时爆栈
+        const chunkSize = 8192;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
         }
         const base64 = btoa(binary);
 
