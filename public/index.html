@@ -312,6 +312,18 @@
         <button onclick="testCompute(this)">发送</button>
       </div>
       <div class="result-box" id="output-compute"></div>
+
+      <button class="btn-secondary" onclick="showCode('compute', '?n=100')">查看代码</button>
+      <script>
+        function showCode(endpoint, params) {
+          const key = localStorage.getItem('apiKey') || 'YOUR_API_KEY';
+          const curlCmd = `curl -X GET "https://api.qcyblog.dpdns.org/api/${endpoint}${params}" \\
+          -H "Authorization: Bearer ${key}"`;
+          
+          // 使用浏览器自带的 prompt 作为最简展示
+          prompt('复制以下 cURL 命令:', curlCmd);
+        }
+      </script>
     </div>
 
     <!-- 原有的接口 2 -->
@@ -326,6 +338,18 @@
         <button onclick="testCipher(this)">发送</button>
       </div>
       <div class="result-box" id="output-cipher"></div>
+
+      <button class="btn-secondary" onclick="showCode('cipher', '?text=Hello WASM&shift=3')">查看代码</button>
+      <script>
+        function showCode(endpoint, params) {
+          const key = localStorage.getItem('apiKey') || 'YOUR_API_KEY';
+          const curlCmd = `curl -X GET "https://api.qcyblog.dpdns.org/api/${endpoint}${params}" \\
+          -H "Authorization: Bearer ${key}"`;
+          
+          // 使用浏览器自带的 prompt 作为最简展示
+          prompt('复制以下 cURL 命令:', curlCmd);
+        }
+      </script>
     </div>
 
     <!-- 新增的接口 3：WebP -->
@@ -345,6 +369,18 @@
       <div class="result-box" id="output-webp"></div>
       <!-- 用于预览生成的图片 -->
       <img id="webp-preview" style="display:none; max-width: 100%; margin-top: 15px; border-radius: 8px;" />
+
+      <button class="btn-secondary" onclick="showCode('webp', '?quality=75')">查看代码</button>
+      <script>
+        function showCode(endpoint, params) {
+          const key = localStorage.getItem('apiKey') || 'YOUR_API_KEY';
+          const curlCmd = `curl -X GET "https://api.qcyblog.dpdns.org/api/${endpoint}${params}" \\
+          -H "Authorization: Bearer ${key}"`;
+          
+          // 使用浏览器自带的 prompt 作为最简展示
+          prompt('复制以下 cURL 命令:', curlCmd);
+        }
+      </script>
     </div>
 
     <div class="api-card">
@@ -360,6 +396,23 @@ print(string.format('{"name":"%s","score":%d}', t.name, t.score))</textarea>
         <button onclick="testLua(this)">执行</button>
       </div>
       <div class="result-box" id="output-lua"></div>
+
+      <button class="btn-secondary" onclick="showCode('eval', '?')">查看代码</button>
+      <script>
+        function showCode(method, endpoint, queryParams = '', bodyData = null) {
+          const key = localStorage.getItem('apiKey') || 'YOUR_API_KEY_HERE';
+          const baseUrl = window.location.origin;
+          const url = `${baseUrl}/api/${endpoint}${queryParams}`;
+          
+          let curlCmd = `curl -X ${method} "${url}" \\\n  -H "Authorization: Bearer ${key}"`;
+          
+          if (bodyData) {
+            curlCmd += ` \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(bodyData)}'`;
+          }
+          
+          prompt('复制以下 cURL 命令 (记得替换你的 Key):', curlCmd);
+        }
+      </script>
     </div>
   </div>
 
