@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { WASI } from 'wasi'; // 1. 引入 Node.js 的 WASI 模块
 
 let wasmInstance: WebAssembly.Instance | null = null;
 
@@ -11,11 +12,22 @@ try {
   if (fs.existsSync(wasmPath)) {
     const wasmBuffer = fs.readFileSync(wasmPath);
     const wasmModule = new WebAssembly.Module(wasmBuffer);
+    
+    // 2. 创建 WASI 实例
+    const wasi = new WASI({
+      version: 'preview1',
+      args: [],
+      env: {},
+    });
+
+    // 3. 注入 wasi_snapshot_preview1
     wasmInstance = new WebAssembly.Instance(wasmModule, {
+      ...wasi.getImportObject(), // 关键：提供 WASI 接口
       env: {
         emscripten_notify_memory_growth: () => {},
       }
     });
+    
     console.log('✅ math.wasm loaded successfully');
   } else {
     console.log('⚠️ math.wasm not found, falling back to JS');
