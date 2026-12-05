@@ -231,6 +231,13 @@
 </head>
 <body>
   <div class="container">
+    <div style="background: rgba(30, 41, 59, 0.8); padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #333; display: flex; gap: 10px; align-items: center;">
+      <label style="color: #e2e8f0; font-weight: bold;">API Key:</label>
+      <input type="text" id="global-api-key" placeholder="输入 sk_live_..." style="flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #444; background: #0f172a; color: white;">
+      <button onclick="saveApiKey()" style="padding: 8px 16px; border-radius: 6px; background: #6366f1; color: white; border: none; cursor: pointer;">保存</button>
+      <a href="/dashboard.html" target="_blank" style="color: #34d399; text-decoration: none; font-size: 0.9em;">去获取 Key →</a>
+    </div>
+
     <header>
       <h1>C++ (WASM) API Explorer</h1>
       <p>极速、无状态的 WebAssembly 计算引擎</p>
@@ -299,133 +306,168 @@ print(string.format('{"name":"%s","score":%d}', t.name, t.score))</textarea>
   </div>
 
   <script>
-    async function makeRequest(url, btn, outElement) { /* 之前写过的通用请求函数 */ 
+      // 页面加载时，尝试从 localStorage 读取之前保存的 Key
+      document.addEventListener('DOMContentLoaded', () => {
+        const savedKey = localStorage.getItem('apiKey');
+        if (savedKey) {
+          document.getElementById('global-api-key').value = savedKey;
+        }
+      });
+
+      function saveApiKey() {
+        const key = document.getElementById('global-api-key').value.trim();
+        if (key) {
+          localStorage.setItem('apiKey', key);
+          alert('API Key 已保存，现在可以测试接口了！');
+        }
+      }
+
+      // 封装一个通用的 fetch，自动带上 API Key
+      async function fetchWithKey(url, options = {}) {
+        const key = localStorage.getItem('apiKey');
+        if (!key) throw new Error('请先在上方输入并保存 API Key！');
+
+        const headers = {
+          ...options.headers,
+          'Authorization': `Bearer ${key}`
+        };
+        return fetch(url, { ...options, headers });
+      }
+
+      // 改造通用的请求函数，加入额度提示
+      async function makeRequest(url, btn, outElement) { 
+          btn.classList.add('loading');
+          outElement.className = 'result-box active';
+          outElement.textContent = '执行中...';
+          try {
+              // 改用 fetchWithKey
+              const res = await fetchWithKey(url);
+              const data = await res.json();
+              
+              // 如果后端返回了 401
+              if (res.status === 401) throw new Error(data.error || 'API Key 无效');
+              
+              // 如果后端返回了额度信息，我们在界面右上角或者顶部提示一下
+              if (data._meta && data._meta.remaining_quota !== undefined) {
+                outElement.textContent = `[剩余额度: ${data._meta.remaining_quota}]\n` + JSON.stringify(data, null, 2);
+              } else {
+                outElement.textContent = JSON.stringify(data, null, 2);
+              }
+              
+          } catch (err) {
+              outElement.className = 'result-box active error';
+              outElement.textContent = '❌ 请求失败: ' + err.message;
+          } finally {
+              btn.classList.remove('loading');
+          }
+      }
+
+      function testCompute(btn) {
+          const n = encodeURIComponent(document.getElementById('input-n').value);
+          // 保持调用 makeRequest
+          makeRequest(`/api/compute?n=${n}`, btn, document.getElementById('output-compute'));
+      }
+
+      function testCipher(btn) {
+          const text = encodeURIComponent(document.getElementById('input-text').value);
+          const shift = document.getElementById('input-shift').value;
+          // 保持调用 makeRequest
+          makeRequest(`/api/cipher?text=${text}&shift=${shift}`, btn, document.getElementById('output-cipher'));
+      }
+
+      async function testEncodeWebP(btn) {
+        const quality = document.getElementById('webp-quality').value;
+        const out = document.getElementById('output-webp');
+        const imgPreview = document.getElementById('webp-preview');
+        
         btn.classList.add('loading');
-        outElement.className = 'result-box active';
-        outElement.textContent = '执行中...';
+        out.className = 'result-box active';
+        out.textContent = '生成随机渐变图并请求 WASM 编码...';
+        imgPreview.style.display = 'none';
+
         try {
-            const res = await fetch(url);
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Server error');
-            outElement.textContent = JSON.stringify(data, null, 2);
+          const width = 256, height = 256;
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          
+          const randomColor = () => '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
+          const angle = Math.random() * Math.PI * 2;
+          const cx = width / 2, cy = height / 2, len = Math.max(width, height);
+          const x0 = cx - Math.cos(angle) * len, y0 = cy - Math.sin(angle) * len;
+          const x1 = cx + Math.cos(angle) * len, y1 = cy + Math.sin(angle) * len;
+
+          const gradient = ctx.createLinearGradient(x0, y0, x1, y1);
+          gradient.addColorStop(0, randomColor());
+          gradient.addColorStop(1, randomColor());
+          ctx.fillStyle = gradient;
+          ctx.fillRect(0, 0, width, height);
+          
+          const imageData = ctx.getImageData(0, 0, width, height);
+          let binary = '';
+          const bytes = new Uint8Array(imageData.data.buffer);
+          const chunkSize = 8192;
+          for (let i = 0; i < bytes.length; i += chunkSize) {
+            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+          }
+          const base64 = btoa(binary);
+
+          // 改用 fetchWithKey
+          const res = await fetchWithKey('/api/encode', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ base64, width, height, quality: parseFloat(quality) })
+          });
+          
+          const data = await res.json();
+          if (res.status === 401) throw new Error(data.error || 'API Key 无效');
+          if (!res.ok) throw new Error(data.error || 'Server error');
+          
+          out.textContent = `✅ 编码成功！\n原始大小: ${bytes.byteLength} 字节\nWebP 大小: ${data.size} 字节\n后端: ${data.backend}`;
+          
+          imgPreview.src = `data:image/webp;base64,${data.webpBase64}`;
+          imgPreview.style.display = 'block';
+
         } catch (err) {
-            outElement.className = 'result-box active error';
-            outElement.textContent = '❌ 请求失败: ' + err.message;
+          out.className = 'result-box active error';
+          out.textContent = '❌ 编码失败: ' + err.message;
         } finally {
-            btn.classList.remove('loading');
+          btn.classList.remove('loading');
         }
-    }
+      }
 
-    function testCompute(btn) {
-        const n = encodeURIComponent(document.getElementById('input-n').value);
-        makeRequest(`/api/compute?n=${n}`, btn, document.getElementById('output-compute'));
-    }
+      async function testLua(btn) {
+        const code = document.getElementById('lua-code').value;
+        const out = document.getElementById('output-lua');
+        btn.classList.add('loading');
+        out.className = 'result-box active';
+        out.textContent = '执行中...';
 
-    function testCipher(btn) {
-        const text = encodeURIComponent(document.getElementById('input-text').value);
-        const shift = document.getElementById('input-shift').value;
-        makeRequest(`/api/cipher?text=${text}&shift=${shift}`, btn, document.getElementById('output-cipher'));
-    }
-
-    async function testEncodeWebP(btn) {
-      const quality = document.getElementById('webp-quality').value;
-      const out = document.getElementById('output-webp');
-      const imgPreview = document.getElementById('webp-preview');
-      
-      btn.classList.add('loading');
-      out.className = 'result-box active';
-      out.textContent = '生成随机渐变图并请求 WASM 编码...';
-      imgPreview.style.display = 'none';
-
-      try {
-        const width = 256, height = 256;
-        const canvas = document.createElement('canvas');
-        canvas.width = width; canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        
-        // ================= 随机渐变逻辑 =================
-        // 生成随机 Hex 颜色的辅助函数
-        const randomColor = () => '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
-
-        // 生成渐变角度 (0 到 360 度)
-        const angle = Math.random() * Math.PI * 2;
-        
-        // 计算渐变起止坐标 (以画布中心为基准，向两边延伸)
-        const cx = width / 2;
-        const cy = height / 2;
-        const len = Math.max(width, height);
-        
-        const x0 = cx - Math.cos(angle) * len;
-        const y0 = cy - Math.sin(angle) * len;
-        const x1 = cx + Math.cos(angle) * len;
-        const y1 = cy + Math.sin(angle) * len;
-
-        // 创建线性渐变
-        const gradient = ctx.createLinearGradient(x0, y0, x1, y1);
-        gradient.addColorStop(0, randomColor());
-        gradient.addColorStop(1, randomColor());
-        
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, width, height);
-        // ==============================================
-        
-        // 提取 RGBA 数据并转 Base64
-        const imageData = ctx.getImageData(0, 0, width, height);
-        let binary = '';
-        const bytes = new Uint8Array(imageData.data.buffer);
-        
-        const chunkSize = 8192;
-        for (let i = 0; i < bytes.length; i += chunkSize) {
-          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        try {
+          const res = await fetchWithKey('/api/eval', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code })
+          });
+          const data = await res.json();
+          
+          if (res.status === 401) throw new Error(data.error || 'API Key 无效');
+          
+          // 显示额度信息
+          if (data._meta && data._meta.remaining_quota !== undefined) {
+            out.textContent = `[剩余额度: ${data._meta.remaining_quota} | ${data._meta.resets_in_seconds}秒后重置]\n` + JSON.stringify(data, null, 2);
+          } else {
+            out.textContent = JSON.stringify(data, null, 2);
+          }
+          
+          if (!res.ok) out.className = 'result-box active error';
+        } catch (err) {
+          out.className = 'result-box active error';
+          out.textContent = '❌ 请求失败: ' + err.message;
+        } finally {
+          btn.classList.remove('loading');
         }
-        const base64 = btoa(binary);
-
-        // 发送 POST 请求
-        const res = await fetch('/api/encode', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ base64, width, height, quality: parseFloat(quality) })
-        });
-        
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Server error');
-        
-        out.textContent = `✅ 编码成功！\n原始大小: ${bytes.byteLength} 字节\nWebP 大小: ${data.size} 字节\n后端: ${data.backend}`;
-        
-        imgPreview.src = `data:image/webp;base64,${data.webpBase64}`;
-        imgPreview.style.display = 'block';
-
-      } catch (err) {
-        out.className = 'result-box active error';
-        out.textContent = '❌ 编码失败: ' + err.message;
-      } finally {
-        btn.classList.remove('loading');
       }
-    }
-
-    async function testLua(btn) {
-      const code = document.getElementById('lua-code').value;
-      const out = document.getElementById('output-lua');
-      btn.classList.add('loading');
-      out.className = 'result-box active';
-      out.textContent = '执行中...';
-
-      try {
-        const res = await fetch('/api/eval', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code })
-        });
-        const data = await res.json();
-        out.textContent = JSON.stringify(data, null, 2);
-        if (!res.ok) out.className = 'result-box active error';
-      } catch (err) {
-        out.className = 'result-box active error';
-        out.textContent = '❌ 请求失败: ' + err.message;
-      } finally {
-        btn.classList.remove('loading');
-      }
-    }
   </script>
 </body>
 </html>
