@@ -256,6 +256,44 @@
       transform: scale(1.15) rotate(-5deg);
     }
 
+    /* 获取代码按钮样式 */
+    .btn-code {
+      background: transparent;
+      border: 1px solid rgba(99, 102, 241, 0.5);
+      color: #818cf8;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-left: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-code:hover {
+      background: rgba(99, 102, 241, 0.1);
+      border-color: #818cf8;
+    }
+
+    /* 为 Markdown 和 二维码增加专用的预览容器 */
+    .markdown-preview {
+      margin-top: 15px;
+      padding: 15px;
+      background: white;
+      color: black;
+      border-radius: 8px;
+      display: none;
+    }
+    .qrcode-preview {
+      margin-top: 15px;
+      padding: 15px;
+      background: white;
+      border-radius: 8px;
+      display: none;
+      width: max-content;
+    }
+
     /* 动画定义 */
     @keyframes fadeInUp {
       from { opacity: 0; transform: translateY(20px); }
@@ -414,6 +452,54 @@ print(string.format('{"name":"%s","score":%d}', t.name, t.score))</textarea>
         }
       </script>
     </div>
+
+    <!-- 新增接口：Hash -->
+    <div class="api-card">
+      <div class="api-header">
+        <span class="method">GET</span>
+        <span class="path">/api/hash</span>
+      </div>
+      <div class="api-desc">使用 C++ 极速计算字符串的 XXH32 Hash 值。</div>
+      <div class="playground">
+        <input type="text" id="hash-text" value="Hello WASM">
+        <button onclick="testHash(this)">发送</button>
+        <button class="btn-code" onclick="showCode('GET', 'hash', '?text=Hello%20WASM')">获取代码</button>
+      </div>
+      <div class="result-box" id="output-hash"></div>
+    </div>
+
+    <!-- 新增接口：Markdown -->
+    <div class="api-card">
+      <div class="api-header">
+        <span class="method">POST</span>
+        <span class="path">/api/markdown</span>
+      </div>
+      <div class="api-desc">极速将 Markdown 渲染为 HTML（C++ WASM 实现）。</div>
+      <div class="playground">
+        <textarea id="md-text" rows="4" style="width:100%; font-family: monospace; background:#0b1120; color:#e2e8f0; border:1px solid #333; border-radius:8px; padding:10px;"># 这是一个大标题
+这是普通段落。</textarea>
+        <button onclick="testMarkdown(this)">渲染</button>
+        <button class="btn-code" onclick="showCode('POST', 'markdown', '', { markdown: '# 标题' })">获取代码</button>
+      </div>
+      <div class="result-box" id="output-markdown"></div>
+      <div class="markdown-preview" id="preview-markdown"></div>
+    </div>
+
+    <!-- 新增接口：QRCode -->
+    <div class="api-card">
+      <div class="api-header">
+        <span class="method">GET</span>
+        <span class="path">/api/qrcode</span>
+      </div>
+      <div class="api-desc">生成二维码 SVG 图像（C++ WASM 实现）。</div>
+      <div class="playground">
+        <input type="text" id="qr-text" value="https://api.qcyblog.dpdns.org">
+        <button onclick="testQRCode(this)">生成</button>
+        <button class="btn-code" onclick="showCode('GET', 'qrcode', '?text=https%3A%2F%2Fapi.qcyblog.dpdns.org')">获取代码</button>
+      </div>
+      <div class="result-box" id="output-qrcode"></div>
+      <div class="qrcode-preview" id="preview-qrcode"></div>
+    </div>
   </div>
 
   <script>
@@ -443,6 +529,24 @@ print(string.format('{"name":"%s","score":%d}', t.name, t.score))</textarea>
           }
         }
       });
+
+      // ==========================================
+      // 代码生成器
+      // ==========================================
+      function showCode(method, endpoint, queryParams = '', bodyData = null) {
+        const key = localStorage.getItem('apiKey') || 'YOUR_API_KEY_HERE';
+        const baseUrl = window.location.origin;
+        const url = `${baseUrl}/api/${endpoint}${queryParams}`;
+        
+        let curlCmd = `curl -X ${method} "${url}" \\\n  -H "Authorization: Bearer ${key}"`;
+        
+        if (bodyData) {
+          curlCmd += ` \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(bodyData)}'`;
+        }
+        
+        // 为了演示，这里直接用 prompt 弹窗展示
+        prompt('复制以下 cURL 命令:', curlCmd);
+      }
 
       function saveApiKey() {
         const key = document.getElementById('global-api-key').value.trim();
@@ -597,6 +701,96 @@ print(string.format('{"name":"%s","score":%d}', t.name, t.score))</textarea>
         } catch (err) {
           out.className = 'result-box active error';
           out.textContent = '❌ 请求失败: ' + err.message;
+        } finally {
+          btn.classList.remove('loading');
+        }
+      }
+
+      // ==========================================
+      // 测试新接口：Hash
+      // ==========================================
+      async function testHash(btn) {
+        const text = encodeURIComponent(document.getElementById('hash-text').value);
+        const out = document.getElementById('output-hash');
+        
+        btn.classList.add('loading');
+        out.className = 'result-box active';
+        out.textContent = '计算中...';
+
+        try {
+          const res = await fetchWithKey(`/api/hash?text=${text}`);
+          const data = await res.json();
+          if (res.status === 401) throw new Error(data.error || 'API Key 无效');
+          out.textContent = `[剩余额度: ${data._meta.remaining_quota}]\n` + JSON.stringify(data, null, 2);
+        } catch (err) {
+          out.className = 'result-box active error';
+          out.textContent = '❌ 失败: ' + err.message;
+        } finally {
+          btn.classList.remove('loading');
+        }
+      }
+
+      // ==========================================
+      // 测试新接口：Markdown
+      // ==========================================
+      async function testMarkdown(btn) {
+        const md = document.getElementById('md-text').value;
+        const out = document.getElementById('output-markdown');
+        const preview = document.getElementById('preview-markdown');
+        
+        btn.classList.add('loading');
+        out.className = 'result-box active';
+        out.textContent = '渲染中...';
+        preview.style.display = 'none';
+
+        try {
+          const res = await fetchWithKey('/api/markdown', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ markdown: md })
+          });
+          const data = await res.json();
+          if (res.status === 401) throw new Error(data.error || 'API Key 无效');
+          
+          out.textContent = `[剩余额度: ${data._meta.remaining_quota}]\n` + JSON.stringify(data, null, 2);
+          
+          // 直接渲染 HTML 预览
+          preview.innerHTML = data.html;
+          preview.style.display = 'block';
+        } catch (err) {
+          out.className = 'result-box active error';
+          out.textContent = '❌ 失败: ' + err.message;
+        } finally {
+          btn.classList.remove('loading');
+        }
+      }
+
+      // ==========================================
+      // 测试新接口：QRCode
+      // ==========================================
+      async function testQRCode(btn) {
+        const text = encodeURIComponent(document.getElementById('qr-text').value);
+        const out = document.getElementById('output-qrcode');
+        const preview = document.getElementById('preview-qrcode');
+        
+        btn.classList.add('loading');
+        out.className = 'result-box active';
+        out.textContent = '生成中...';
+        preview.style.display = 'none';
+
+        try {
+          const res = await fetchWithKey(`/api/qrcode?text=${text}`);
+          const data = await res.json();
+          if (res.status === 401) throw new Error(data.error || 'API Key 无效');
+          
+          out.textContent = `[剩余额度: ${data._meta.remaining_quota}]\n` + JSON.stringify(data, null, 2);
+          
+          // 因为返回的是一段 <svg> 代码，直接塞进 innerHTML 就能显示出图像
+          preview.innerHTML = data.svg;
+          preview.style.display = 'block';
+        } catch (err) {
+          out.className = 'result-box active error';
+          out.textContent = '❌ 失败: ' + err.message;
         } finally {
           btn.classList.remove('loading');
         }
