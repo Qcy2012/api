@@ -231,17 +231,17 @@
 </head>
 <body>
   <div class="container">
-    <div style="background: rgba(30, 41, 59, 0.8); padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #333; display: flex; gap: 10px; align-items: center;">
-      <label style="color: #e2e8f0; font-weight: bold;">API Key:</label>
-      <input type="text" id="global-api-key" placeholder="输入 sk_live_..." style="flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #444; background: #0f172a; color: white;">
-      <button onclick="saveApiKey()" style="padding: 8px 16px; border-radius: 6px; background: #6366f1; color: white; border: none; cursor: pointer;">保存</button>
-      <a href="/dashboard.html" target="_blank" style="color: #34d399; text-decoration: none; font-size: 0.9em;">去获取 Key →</a>
-    </div>
-
     <header>
       <h1>C++ (WASM) API Explorer</h1>
       <p>极速、无状态的 WebAssembly 计算引擎</p>
     </header>
+
+    <div style="background: rgba(30, 41, 59, 0.8); padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #333; display: flex; gap: 10px; align-items: center;">
+      <label style="color: #e2e8f0; font-weight: bold;">API Key:</label>
+      <input type="text" id="global-api-key" placeholder="输入 sk_live_..." style="flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #444; background: #0f172a; color: white;">
+      <button onclick="saveApiKey()" style="padding: 8px 16px; border-radius: 6px; background: #6366f1; color: white; border: none; cursor: pointer;">保存</button>
+      <a href="/dashboard.html" target="_blank" style="color: #34d399; text-decoration: none; font-size: 0.9em;">去获取 Key -&gt;</a>
+    </div>
 
     <!-- 原有的接口 1 -->
     <div class="api-card">
@@ -349,9 +349,10 @@ print(string.format('{"name":"%s","score":%d}', t.name, t.score))</textarea>
               
               // 如果后端返回了额度信息，我们在界面右上角或者顶部提示一下
               if (data._meta && data._meta.remaining_quota !== undefined) {
-                outElement.textContent = `[剩余额度: ${data._meta.remaining_quota}]\n` + JSON.stringify(data, null, 2);
+                // 把 resets_in_seconds 改成 reset_at
+                out.textContent = `[剩余额度: ${data._meta.remaining_quota} | 于北京时间 ${data._meta.reset_at} 重置]\n` + JSON.stringify(data, null, 2);
               } else {
-                outElement.textContent = JSON.stringify(data, null, 2);
+                out.textContent = JSON.stringify(data, null, 2);
               }
               
           } catch (err) {
@@ -455,7 +456,8 @@ print(string.format('{"name":"%s","score":%d}', t.name, t.score))</textarea>
           
           // 显示额度信息
           if (data._meta && data._meta.remaining_quota !== undefined) {
-            out.textContent = `[剩余额度: ${data._meta.remaining_quota} | ${data._meta.resets_in_seconds}秒后重置]\n` + JSON.stringify(data, null, 2);
+            // 把 resets_in_seconds 改成 reset_at
+            out.textContent = `[剩余额度: ${data._meta.remaining_quota} | 于北京时间 ${data._meta.reset_at} 重置]\n` + JSON.stringify(data, null, 2);
           } else {
             out.textContent = JSON.stringify(data, null, 2);
           }

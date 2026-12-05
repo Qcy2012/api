@@ -39,15 +39,22 @@ export default async function handler(req: any, res: any) {
     await consumeQuota(user.key!);
   }
 
-  // 5. 获取距离重置还有多少秒 (这个是新增的)
-  const resetInSeconds = await redis.ttl(`usage:${user.key}:daily`);
+  // 5. 获取距离重置还有多少秒
+  const ttl = await redis.ttl(`usage:${user.key}:daily`);
 
-  // 6. 返回结果及剩余额度
+  // 计算具体的重置时间点 (当前时间 + 剩余秒数)
+  const resetTime = new Date(Date.now() + (ttl > 0 ? ttl : 86400) * 1000);
+  
+  // 格式化输出为 "HH:mm:ss" 格式（基于 UTC+8 北京时间）
+  const beijingResetTime = new Date(resetTime.getTime() + 8 * 60 * 60 * 1000)
+                            .toISOString()
+                            .slice(11, 19);
+
   res.status(result.ok ? 200 : 400).json({
     ...result,
     _meta: {
       remaining_quota: Math.max(0, user.limit! - user.used! - 1),
-      resets_in_seconds: resetInSeconds > 0 ? resetInSeconds : 86400, // 如果报错就默认一天
+      reset_at: beijingResetTime, // 改为直接返回具体时间 "00:00:00"
       tier: user.tier
     }
   });
