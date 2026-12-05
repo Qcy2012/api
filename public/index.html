@@ -349,10 +349,11 @@ print(string.format('{"name":"%s","score":%d}', t.name, t.score))</textarea>
               
               // 如果后端返回了额度信息，我们在界面右上角或者顶部提示一下
               if (data._meta && data._meta.remaining_quota !== undefined) {
-                // 把 resets_in_seconds 改成 reset_at
-                out.textContent = `[剩余额度: ${data._meta.remaining_quota} | 于北京时间 ${data._meta.reset_at} 重置]\n` + JSON.stringify(data, null, 2);
+                // 【修复】把 out 改成 outElement
+                outElement.textContent = `[剩余额度: ${data._meta.remaining_quota} | 于北京时间 ${data._meta.reset_at} 重置]\n` + JSON.stringify(data, null, 2);
               } else {
-                out.textContent = JSON.stringify(data, null, 2);
+                // 【修复】把 out 改成 outElement
+                outElement.textContent = JSON.stringify(data, null, 2);
               }
               
           } catch (err) {

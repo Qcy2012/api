@@ -10,13 +10,15 @@ export default async function handler(req: any, res: any) {
   try {
     const { success } = await evalRatelimit.limit(ip);
     if (!success) return res.status(429).json({ error: 'Too many requests.' });
-  } catch (err) { /* 忽略限流器错误 */ }
+  } catch (err) {
+    console.error('Rate limit failed:', err);
+  }
 
   // 2. 鉴权
   const user = await authenticate(req);
   if (!user.valid) return res.status(401).json({ error: user.error });
 
-  // 3. 请求方法校验 & 参数校验
+  // 3. 方法及参数校验
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
@@ -50,6 +52,7 @@ export default async function handler(req: any, res: any) {
       backend: 'wasm',
       _meta: {
         remaining_quota: Math.max(0, user.limit! - user.used! - 1),
+        reset_at: "00:00:00",
         tier: user.tier
       }
     });
