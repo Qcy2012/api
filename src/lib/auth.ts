@@ -26,8 +26,8 @@ export async function authenticate(req: any): Promise<UserInfo> {
     return { valid: false, error: 'Invalid API Key' };
   }
 
-  let limit = 100; // 免费用户每天 100 次
-  if (user.tier === 'pro') limit = 10000;
+  let limit = 200; // 普通用户每天 200 次
+  // if (user.tier === 'pro') limit = 10000;
 
   // 读取当天的使用量
   const usageKey = `usage:${key}:daily`;
