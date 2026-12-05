@@ -126,7 +126,7 @@
     </p>
 
     <!-- 管理员专属入口，默认隐藏 -->
-    <a id="admin-link" href="/admin.html" class="hidden block text-center mt-6 text-sm text-red-400 hover:text-red-300 font-bold">
+    <a id="admin-link" href="/admin.html" style="display: none; text-align: center; margin-top: 20px; color: #f87171; text-decoration: none; font-weight: bold;">
       ⚙️ 进入管理员后台
     </a>
 
@@ -137,6 +137,9 @@
     let isLoginMode = true;
     let currentJwt = localStorage.getItem('jwt_token');
     let currentApiKey = '';
+
+    // 管理员邮箱配置（必须与 api/admin.ts 里的一致）
+    const ADMIN_EMAIL = 'root@api.qcyblog.dpdns.org';
 
     // 如果有 JWT，直接进入控制台
     if (currentJwt) {
@@ -181,7 +184,16 @@
     async function showDashboard() {
       document.getElementById('auth-panel').style.display = 'none';
       document.getElementById('dashboard-panel').style.display = 'block';
-      document.getElementById('welcome-msg').innerText = `你好，${localStorage.getItem('user_email')}`;
+      
+      const userEmail = localStorage.getItem('user_email');
+      document.getElementById('welcome-msg').innerText = `你好，${userEmail}`;
+
+      // 如果是管理员，显示管理员后台入口
+      if (userEmail === ADMIN_EMAIL) {
+        document.getElementById('admin-link').style.display = 'block';
+      } else {
+        document.getElementById('admin-link').style.display = 'none';
+      }
       
       // 获取或生成 API Key 和额度
       try {
@@ -196,10 +208,6 @@
         document.getElementById('display-key').innerText = currentApiKey;
         document.getElementById('stat-used').innerText = data.used;
         document.getElementById('stat-limit').innerText = data.limit;
-        // 如果你是用 管理员邮箱 登录的，就显示管理员按钮
-        if (localStorage.getItem('user_email') === 'root@api.qcyblog.dpdns.org') {
-          document.getElementById('admin-link').classList.remove('hidden');
-        }
       } catch (err) {
         alert('获取 Key 失败：' + err.message);
         logout();
@@ -209,7 +217,9 @@
     function copyKey() {
       if (!currentApiKey) return;
       navigator.clipboard.writeText(currentApiKey);
-      alert('API Key 已复制！快去测试页看看吧。');
+      alert('API Key 已复制，去测试吧！');
+      // 可选：复制后直接跳回主页
+      // window.location.href = '/index.html';
     }
 
     function logout() {
