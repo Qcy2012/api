@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>C++ (WASM) API Explorer</title>
   <style>
-    /* 全局重置与字体 */
     :root {
       --primary: #6366f1;
       --primary-hover: #4f46e5;
@@ -15,13 +14,10 @@
       --text-muted: #94a3b8;
       --border: rgba(255, 255, 255, 0.1);
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: var(--bg);
-      /* 背景动效：淡淡的渐变光晕 */
       background-image: radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.15), transparent 25%),
                         radial-gradient(circle at 85% 30%, rgba(16, 185, 129, 0.15), transparent 25%);
       color: var(--text);
@@ -31,298 +27,89 @@
       padding: 40px 20px;
       line-height: 1.6;
     }
-
-    .container {
-      width: 100%;
-      max-width: 900px;
-    }
-
-    header {
-      text-align: center;
-      margin-bottom: 50px;
-      animation: fadeInDown 0.6s ease-out;
-    }
-
+    .container { width: 100%; max-width: 900px; }
+    header { text-align: center; margin-bottom: 50px; animation: fadeInDown 0.6s ease-out; }
     h1 {
-      font-size: 2.5rem;
-      font-weight: 800;
+      font-size: 2.5rem; font-weight: 800;
       background: linear-gradient(to right, #818cf8, #34d399);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 10px;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px;
     }
-
-    header p {
-      color: var(--text-muted);
-      font-size: 1.1rem;
-    }
-
-    /* API 卡片：毛玻璃效果 */
+    header p { color: var(--text-muted); font-size: 1.1rem; }
     .api-card {
-      background: var(--card-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-      margin-bottom: 24px;
+      background: var(--card-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 24px;
       transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
       animation: fadeInUp 0.6s ease-out both;
     }
-
-    .api-card:nth-child(2) { animation-delay: 0.1s; }
-    .api-card:nth-child(3) { animation-delay: 0.2s; }
-
-    .api-card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3);
-      border-color: rgba(99, 102, 241, 0.4);
+    .api-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3); border-color: rgba(99, 102, 241, 0.4); }
+    .api-header { display: flex; align-items: center; margin-bottom: 16px; }
+    .method { background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; font-size: 0.85rem; padding: 4px 10px; border-radius: 6px; margin-right: 12px; }
+    .path { font-family: 'Fira Code', monospace; font-size: 1.2rem; font-weight: 600; }
+    .api-desc { color: var(--text-muted); margin-bottom: 20px; font-size: 0.95rem; }
+    .playground { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .input-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 150px; }
+    .input-group label { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+    input, textarea {
+      background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 14px; border-radius: 8px; font-family: inherit; font-size: 0.95rem; outline: none; transition: border-color 0.2s;
     }
-
-    .api-header {
-      display: flex;
-      align-items: center;
-      margin-bottom: 16px;
-    }
-
-    .method {
-      background: rgba(16, 185, 129, 0.2);
-      color: #34d399;
-      font-weight: 700;
-      font-size: 0.85rem;
-      padding: 4px 10px;
-      border-radius: 6px;
-      margin-right: 12px;
-      letter-spacing: 0.5px;
-    }
-
-    .path {
-      font-family: 'Fira Code', monospace;
-      font-size: 1.2rem;
-      font-weight: 600;
-    }
-
-    .api-desc {
-      color: var(--text-muted);
-      margin-bottom: 20px;
-      font-size: 0.95rem;
-    }
-
-    /* 表单交互区 */
-    .playground {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-
-    .input-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      flex: 1;
-      min-width: 150px;
-    }
-
-    .input-group label {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    input {
-      background: rgba(15, 23, 42, 0.6);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-family: inherit;
-      font-size: 0.95rem;
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-
-    input:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
-    }
-
+    input:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
     button {
-      background: var(--primary);
-      color: white;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 24px;
-      font-weight: 600;
-      font-size: 0.95rem;
-      cursor: pointer;
-      transition: background 0.2s, transform 0.1s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 120px;
-      height: 42px;
-      align-self: flex-end;
-      position: relative;
-      overflow: hidden;
+      background: var(--primary); color: white; border: none; border-radius: 8px; padding: 10px 24px;
+      font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: background 0.2s, transform 0.1s;
+      display: flex; align-items: center; justify-content: center; min-width: 120px; height: 42px;
+      align-self: flex-end; position: relative;
     }
-
     button:hover { background: var(--primary-hover); }
     button:active { transform: scale(0.97); }
-    
-    button.loading {
-      color: transparent;
-      pointer-events: none;
-    }
-
+    button.loading { color: transparent; pointer-events: none; }
     button.loading::after {
-      content: "";
-      position: absolute;
-      width: 16px;
-      height: 16px;
-      top: 50%;
-      left: 50%;
-      margin: -8px 0 0 -8px;
-      border: 2px solid rgba(255, 255, 255, 0.3);
-      border-top-color: white;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
+      content: ""; position: absolute; width: 16px; height: 16px; top: 50%; left: 50%; margin: -8px 0 0 -8px;
+      border: 2px solid rgba(255, 255, 255, 0.3); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite;
     }
-
-    /* 结果输出框 */
+    .btn-code {
+      background: transparent; border: 1px solid rgba(99, 102, 241, 0.5); color: #818cf8;
+      padding: 8px 16px; border-radius: 8px; font-size: 0.9rem; cursor: pointer; transition: all 0.2s;
+      margin-left: 10px; min-width: 100px;
+    }
+    .btn-code:hover { background: rgba(99, 102, 241, 0.1); border-color: #818cf8; }
     .result-box {
-      background: #0b1120;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 16px;
-      font-family: 'Fira Code', monospace;
-      font-size: 0.9rem;
-      color: #a78bfa;
-      white-space: pre-wrap;
-      word-break: break-all;
-      min-height: 60px;
-      display: none;
-      animation: fadeIn 0.3s ease;
+      background: #0b1120; border: 1px solid var(--border); border-radius: 8px; padding: 16px;
+      font-family: 'Fira Code', monospace; font-size: 0.9rem; color: #a78bfa; white-space: pre-wrap;
+      word-break: break-all; min-height: 60px; display: none; animation: fadeIn 0.3s ease;
     }
-
     .result-box.error { color: #f87171; }
     .result-box.active { display: block; }
-
-    /* 右上角登录按钮样式 */
-    .auth-btn-container {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      z-index: 100;
-      animation: fadeInDown 0.8s ease-out;
-    }
-
+    .auth-btn-container { position: fixed; top: 20px; right: 20px; z-index: 100; animation: fadeInDown 0.8s ease-out; }
     .auth-btn {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(30, 41, 59, 0.6);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: #e2e8f0;
-      padding: 10px 20px;
-      border-radius: 50px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      text-decoration: none;
-      cursor: pointer;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      display: flex; align-items: center; gap: 8px; background: rgba(30, 41, 59, 0.6);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1); color: #e2e8f0; padding: 10px 20px;
+      border-radius: 50px; font-size: 0.95rem; font-weight: 600; text-decoration: none;
+      cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     }
+    .auth-btn:hover { transform: translateY(-2px) scale(1.02); background: rgba(99, 102, 241, 0.2); border-color: rgba(99, 102, 241, 0.6); box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2), 0 0 15px rgba(99, 102, 241, 0.3); color: #818cf8; }
+    .auth-icon { width: 18px; height: 18px; transition: transform 0.3s ease; }
+    .auth-btn:hover .auth-icon { transform: scale(1.15) rotate(-5deg); }
+    
+    /* 预览区样式 */
+    .markdown-preview { margin-top: 15px; padding: 20px; background: white; color: black; border-radius: 8px; display: none; }
+    .markdown-preview h1 { font-size: 2rem; color: black; background: none; -webkit-text-fill-color: initial; margin-bottom: 10px; }
+    .markdown-preview p { color: #333; }
+    .qrcode-preview { margin-top: 15px; padding: 15px; background: white; border-radius: 8px; display: none; width: max-content; }
 
-    /* 鼠标悬浮时的灵动效果 */
-    .auth-btn:hover {
-      transform: translateY(-2px) scale(1.02);
-      background: rgba(99, 102, 241, 0.2);
-      border-color: rgba(99, 102, 241, 0.6);
-      box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2), 0 0 15px rgba(99, 102, 241, 0.3);
-      color: #818cf8;
-    }
-
-    /* 按钮里的用户图标 */
-    .auth-icon {
-      width: 18px;
-      height: 18px;
-      transition: transform 0.3s ease;
-    }
-
-    .auth-btn:hover .auth-icon {
-      transform: scale(1.15) rotate(-5deg);
-    }
-
-    /* 获取代码按钮样式 */
-    .btn-code {
-      background: transparent;
-      border: 1px solid rgba(99, 102, 241, 0.5);
-      color: #818cf8;
-      padding: 8px 16px;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      cursor: pointer;
-      transition: all 0.2s;
-      margin-left: 10px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn-code:hover {
-      background: rgba(99, 102, 241, 0.1);
-      border-color: #818cf8;
-    }
-
-    /* 为 Markdown 和 二维码增加专用的预览容器 */
-    .markdown-preview {
-      margin-top: 15px;
-      padding: 15px;
-      background: white;
-      color: black;
-      border-radius: 8px;
-      display: none;
-    }
-    .qrcode-preview {
-      margin-top: 15px;
-      padding: 15px;
-      background: white;
-      border-radius: 8px;
-      display: none;
-      width: max-content;
-    }
-
-    /* 动画定义 */
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes fadeInDown {
-      from { opacity: 0; transform: translateY(-20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- 右上角登录/注册按钮 -->
+    <!-- 右上角登录 -->
     <div class="auth-btn-container">
       <a href="/dashboard.html" class="auth-btn">
-        <svg class="auth-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-        </svg>
+        <svg class="auth-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
         登录 / 注册
       </a>
     </div>
@@ -332,6 +119,7 @@
       <p>极速、无状态的 WebAssembly 计算引擎</p>
     </header>
 
+    <!-- API Key 配置区 -->
     <div style="background: rgba(30, 41, 59, 0.8); padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #333; display: flex; gap: 10px; align-items: center;">
       <label style="color: #e2e8f0; font-weight: bold;">API Key:</label>
       <input type="text" id="global-api-key" placeholder="输入 sk_live_..." style="flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #444; background: #0f172a; color: white;">
@@ -339,63 +127,32 @@
       <a href="/dashboard.html" target="_blank" style="color: #34d399; text-decoration: none; font-size: 0.9em;">去获取 Key -&gt;</a>
     </div>
 
-    <!-- 原有的接口 1 -->
+    <!-- 接口 1：Compute -->
     <div class="api-card">
-      <div class="api-header">
-        <span class="method">GET</span>
-        <span class="path">/api/compute</span>
-      </div>
+      <div class="api-header"><span class="method">GET</span><span class="path">/api/compute</span></div>
       <div class="playground">
         <input type="text" id="input-n" value="10000000000">
         <button onclick="testCompute(this)">发送</button>
+        <button class="btn-code" onclick="showCode('GET', 'compute', '?n=10000000000')">获取代码</button>
       </div>
       <div class="result-box" id="output-compute"></div>
-
-      <button class="btn-secondary" onclick="showCode('compute', '?n=100')">查看代码</button>
-      <script>
-        function showCode(endpoint, params) {
-          const key = localStorage.getItem('apiKey') || 'YOUR_API_KEY';
-          const curlCmd = `curl -X GET "https://api.qcyblog.dpdns.org/api/${endpoint}${params}" \\
-          -H "Authorization: Bearer ${key}"`;
-          
-          // 使用浏览器自带的 prompt 作为最简展示
-          prompt('复制以下 cURL 命令:', curlCmd);
-        }
-      </script>
     </div>
 
-    <!-- 原有的接口 2 -->
+    <!-- 接口 2：Cipher -->
     <div class="api-card">
-      <div class="api-header">
-        <span class="method">GET</span>
-        <span class="path">/api/cipher</span>
-      </div>
+      <div class="api-header"><span class="method">GET</span><span class="path">/api/cipher</span></div>
       <div class="playground">
         <input type="text" id="input-text" value="Hello WASM">
         <input type="number" id="input-shift" value="3">
         <button onclick="testCipher(this)">发送</button>
+        <button class="btn-code" onclick="showCode('GET', 'cipher', '?text=Hello%20WASM&shift=3')">获取代码</button>
       </div>
       <div class="result-box" id="output-cipher"></div>
-
-      <button class="btn-secondary" onclick="showCode('cipher', '?text=Hello WASM&shift=3')">查看代码</button>
-      <script>
-        function showCode(endpoint, params) {
-          const key = localStorage.getItem('apiKey') || 'YOUR_API_KEY';
-          const curlCmd = `curl -X GET "https://api.qcyblog.dpdns.org/api/${endpoint}${params}" \\
-          -H "Authorization: Bearer ${key}"`;
-          
-          // 使用浏览器自带的 prompt 作为最简展示
-          prompt('复制以下 cURL 命令:', curlCmd);
-        }
-      </script>
     </div>
 
-    <!-- 新增的接口 3：WebP -->
+    <!-- 接口 3：WebP -->
     <div class="api-card">
-      <div class="api-header">
-        <span class="method">POST</span>
-        <span class="path">/api/encode</span>
-      </div>
+      <div class="api-header"><span class="method">POST</span><span class="path">/api/encode</span></div>
       <div class="api-desc">将 RGBA 像素数据编码为 WebP（测试 libwebp）。</div>
       <div class="playground">
         <div class="input-group">
@@ -403,62 +160,30 @@
           <input type="number" id="webp-quality" value="75">
         </div>
         <button onclick="testEncodeWebP(this)">生成测试图并编码</button>
+        <button class="btn-code" onclick="showCode('POST', 'encode', '', {base64: '...', width: 256, height: 256, quality: 75})">获取代码</button>
       </div>
       <div class="result-box" id="output-webp"></div>
-      <!-- 用于预览生成的图片 -->
       <img id="webp-preview" style="display:none; max-width: 100%; margin-top: 15px; border-radius: 8px;" />
-
-      <button class="btn-secondary" onclick="showCode('webp', '?quality=75')">查看代码</button>
-      <script>
-        function showCode(endpoint, params) {
-          const key = localStorage.getItem('apiKey') || 'YOUR_API_KEY';
-          const curlCmd = `curl -X GET "https://api.qcyblog.dpdns.org/api/${endpoint}${params}" \\
-          -H "Authorization: Bearer ${key}"`;
-          
-          // 使用浏览器自带的 prompt 作为最简展示
-          prompt('复制以下 cURL 命令:', curlCmd);
-        }
-      </script>
     </div>
 
+    <!-- 接口 4：Lua -->
     <div class="api-card">
-      <div class="api-header">
-        <span class="method">POST</span>
-        <span class="path">/api/eval</span>
-      </div>
+      <div class="api-header"><span class="method">POST</span><span class="path">/api/eval</span></div>
       <div class="api-desc">在安全的 Lua 沙箱中执行代码，请将结果赋值给 result 变量。</div>
-      <div class="playground">
-      <textarea id="lua-code" rows="4" style="width:100%; font-family: monospace; background:#0b1120; color:#e2e8f0; border:1px solid #333; border-radius:8px; padding:10px;">
-local t = { name = "Alice", score = 99 }
+      <div class="playground" style="flex-direction: column;">
+        <textarea id="lua-code" rows="4" style="width:100%; font-family: monospace;">local t = { name = "Alice", score = 99 }
 print(string.format('{"name":"%s","score":%d}', t.name, t.score))</textarea>
-        <button onclick="testLua(this)">执行</button>
+        <div style="display:flex; gap:10px;">
+          <button onclick="testLua(this)">执行</button>
+          <button class="btn-code" onclick="showCode('POST', 'eval', '', {code: 'print(1+1)'})">获取代码</button>
+        </div>
       </div>
       <div class="result-box" id="output-lua"></div>
-
-      <button class="btn-secondary" onclick="showCode('eval', '?')">查看代码</button>
-      <script>
-        function showCode(method, endpoint, queryParams = '', bodyData = null) {
-          const key = localStorage.getItem('apiKey') || 'YOUR_API_KEY_HERE';
-          const baseUrl = window.location.origin;
-          const url = `${baseUrl}/api/${endpoint}${queryParams}`;
-          
-          let curlCmd = `curl -X ${method} "${url}" \\\n  -H "Authorization: Bearer ${key}"`;
-          
-          if (bodyData) {
-            curlCmd += ` \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(bodyData)}'`;
-          }
-          
-          prompt('复制以下 cURL 命令 (记得替换你的 Key):', curlCmd);
-        }
-      </script>
     </div>
 
-    <!-- 新增接口：Hash -->
+    <!-- 接口 5：Hash -->
     <div class="api-card">
-      <div class="api-header">
-        <span class="method">GET</span>
-        <span class="path">/api/hash</span>
-      </div>
+      <div class="api-header"><span class="method">GET</span><span class="path">/api/hash</span></div>
       <div class="api-desc">使用 C++ 极速计算字符串的 XXH32 Hash 值。</div>
       <div class="playground">
         <input type="text" id="hash-text" value="Hello WASM">
@@ -468,29 +193,25 @@ print(string.format('{"name":"%s","score":%d}', t.name, t.score))</textarea>
       <div class="result-box" id="output-hash"></div>
     </div>
 
-    <!-- 新增接口：Markdown -->
+    <!-- 接口 6：Markdown -->
     <div class="api-card">
-      <div class="api-header">
-        <span class="method">POST</span>
-        <span class="path">/api/markdown</span>
-      </div>
+      <div class="api-header"><span class="method">POST</span><span class="path">/api/markdown</span></div>
       <div class="api-desc">极速将 Markdown 渲染为 HTML（C++ WASM 实现）。</div>
-      <div class="playground">
-        <textarea id="md-text" rows="4" style="width:100%; font-family: monospace; background:#0b1120; color:#e2e8f0; border:1px solid #333; border-radius:8px; padding:10px;"># 这是一个大标题
+      <div class="playground" style="flex-direction: column;">
+        <textarea id="md-text" rows="4" style="width:100%; font-family: monospace;"># 这是一个大标题
 这是普通段落。</textarea>
-        <button onclick="testMarkdown(this)">渲染</button>
-        <button class="btn-code" onclick="showCode('POST', 'markdown', '', { markdown: '# 标题' })">获取代码</button>
+        <div style="display:flex; gap:10px;">
+          <button onclick="testMarkdown(this)">渲染</button>
+          <button class="btn-code" onclick="showCode('POST', 'markdown', '', { markdown: '# 标题' })">获取代码</button>
+        </div>
       </div>
       <div class="result-box" id="output-markdown"></div>
       <div class="markdown-preview" id="preview-markdown"></div>
     </div>
 
-    <!-- 新增接口：QRCode -->
+    <!-- 接口 7：QRCode -->
     <div class="api-card">
-      <div class="api-header">
-        <span class="method">GET</span>
-        <span class="path">/api/qrcode</span>
-      </div>
+      <div class="api-header"><span class="method">GET</span><span class="path">/api/qrcode</span></div>
       <div class="api-desc">生成二维码 SVG 图像（C++ WASM 实现）。</div>
       <div class="playground">
         <input type="text" id="qr-text" value="https://api.qcyblog.dpdns.org">
@@ -503,298 +224,153 @@ print(string.format('{"name":"%s","score":%d}', t.name, t.score))</textarea>
   </div>
 
   <script>
-      // 页面加载时，尝试从 localStorage 读取之前保存的 Key
-      document.addEventListener('DOMContentLoaded', () => {
-        const savedKey = localStorage.getItem('apiKey');
-        if (savedKey) {
-          document.getElementById('global-api-key').value = savedKey;
-        }
-      });
+    // 页面加载时初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedKey = localStorage.getItem('apiKey');
+      if (savedKey) document.getElementById('global-api-key').value = savedKey;
 
-      document.addEventListener('DOMContentLoaded', () => {
-        // 检查是否已登录
-        const token = localStorage.getItem('jwt_token');
-        if (token) {
-          const btn = document.querySelector('.auth-btn');
-          if (btn) {
-            btn.innerHTML = `
-              <svg class="auth-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
-              </svg>
-              进入控制台
-            `;
-            // 如果你想让登录状态的颜色变绿一点，可以动态加个 class
-            btn.style.borderColor = "rgba(16, 185, 129, 0.4)";
-            btn.style.color = "#34d399";
-          }
-        }
-      });
-
-      // ==========================================
-      // 代码生成器
-      // ==========================================
-      function showCode(method, endpoint, queryParams = '', bodyData = null) {
-        const key = localStorage.getItem('apiKey') || 'YOUR_API_KEY_HERE';
-        const baseUrl = window.location.origin;
-        const url = `${baseUrl}/api/${endpoint}${queryParams}`;
-        
-        let curlCmd = `curl -X ${method} "${url}" \\\n  -H "Authorization: Bearer ${key}"`;
-        
-        if (bodyData) {
-          curlCmd += ` \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(bodyData)}'`;
-        }
-        
-        // 为了演示，这里直接用 prompt 弹窗展示
-        prompt('复制以下 cURL 命令:', curlCmd);
-      }
-
-      function saveApiKey() {
-        const key = document.getElementById('global-api-key').value.trim();
-        if (key) {
-          localStorage.setItem('apiKey', key);
-          alert('API Key 已保存，现在可以测试接口了！');
+      const token = localStorage.getItem('jwt_token');
+      if (token) {
+        const btn = document.querySelector('.auth-btn');
+        if (btn) {
+          btn.innerHTML = `
+            <svg class="auth-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+            进入控制台
+          `;
+          btn.style.borderColor = "rgba(16, 185, 129, 0.4)";
+          btn.style.color = "#34d399";
         }
       }
+    });
 
-      // 封装一个通用的 fetch，自动带上 API Key
-      async function fetchWithKey(url, options = {}) {
-        const key = localStorage.getItem('apiKey');
-        if (!key) throw new Error('请先在上方输入并保存 API Key！');
-
-        const headers = {
-          ...options.headers,
-          'Authorization': `Bearer ${key}`
-        };
-        return fetch(url, { ...options, headers });
+    function saveApiKey() {
+      const key = document.getElementById('global-api-key').value.trim();
+      if (key) {
+        localStorage.setItem('apiKey', key);
+        alert('API Key 已保存，现在可以测试接口了！');
       }
+    }
 
-      // 改造通用的请求函数，加入额度提示
-      async function makeRequest(url, btn, outElement) { 
-          btn.classList.add('loading');
-          outElement.className = 'result-box active';
-          outElement.textContent = '执行中...';
-          try {
-              // 改用 fetchWithKey
-              const res = await fetchWithKey(url);
-              const data = await res.json();
-              
-              // 如果后端返回了 401
-              if (res.status === 401) throw new Error(data.error || 'API Key 无效');
-              
-              // 如果后端返回了额度信息，我们在界面右上角或者顶部提示一下
-              if (data._meta && data._meta.remaining_quota !== undefined) {
-                // 【修复】把 out 改成 outElement
-                outElement.textContent = `[剩余额度: ${data._meta.remaining_quota} | 于北京时间 ${data._meta.reset_at} 重置]\n` + JSON.stringify(data, null, 2);
-              } else {
-                // 【修复】把 out 改成 outElement
-                outElement.textContent = JSON.stringify(data, null, 2);
-              }
-              
-          } catch (err) {
-              outElement.className = 'result-box active error';
-              outElement.textContent = '❌ 请求失败: ' + err.message;
-          } finally {
-              btn.classList.remove('loading');
-          }
+    // 全局唯一的代码生成器
+    function showCode(method, endpoint, queryParams = '', bodyData = null) {
+      const key = localStorage.getItem('apiKey') || 'YOUR_API_KEY_HERE';
+      const baseUrl = window.location.origin;
+      const url = `${baseUrl}/api/${endpoint}${queryParams}`;
+      
+      // 这里加上换行符 \n，提示里能正常显示，如果要在 HTML 里展示需要额外替换
+      let curlCmd = `curl -X ${method} "${url}" \\\n  -H "Authorization: Bearer ${key}"`;
+      
+      if (bodyData) {
+        curlCmd += ` \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(bodyData)}'`;
       }
+      
+      prompt('复制以下 cURL 命令:', curlCmd);
+    }
 
-      function testCompute(btn) {
-          const n = encodeURIComponent(document.getElementById('input-n').value);
-          // 保持调用 makeRequest
-          makeRequest(`/api/compute?n=${n}`, btn, document.getElementById('output-compute'));
-      }
+    async function fetchWithKey(url, options = {}) {
+      const key = localStorage.getItem('apiKey');
+      if (!key) throw new Error('请先在上方输入并保存 API Key！');
+      return fetch(url, { ...options, headers: { ...options.headers, 'Authorization': `Bearer ${key}` } });
+    }
 
-      function testCipher(btn) {
-          const text = encodeURIComponent(document.getElementById('input-text').value);
-          const shift = document.getElementById('input-shift').value;
-          // 保持调用 makeRequest
-          makeRequest(`/api/cipher?text=${text}&shift=${shift}`, btn, document.getElementById('output-cipher'));
-      }
-
-      async function testEncodeWebP(btn) {
-        const quality = document.getElementById('webp-quality').value;
-        const out = document.getElementById('output-webp');
-        const imgPreview = document.getElementById('webp-preview');
-        
+    async function makeRequest(url, btn, outElement) { 
         btn.classList.add('loading');
-        out.className = 'result-box active';
-        out.textContent = '生成随机渐变图并请求 WASM 编码...';
-        imgPreview.style.display = 'none';
-
+        outElement.className = 'result-box active';
+        outElement.textContent = '执行中...';
         try {
-          const width = 256, height = 256;
-          const canvas = document.createElement('canvas');
-          canvas.width = width; canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          
-          const randomColor = () => '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
-          const angle = Math.random() * Math.PI * 2;
-          const cx = width / 2, cy = height / 2, len = Math.max(width, height);
-          const x0 = cx - Math.cos(angle) * len, y0 = cy - Math.sin(angle) * len;
-          const x1 = cx + Math.cos(angle) * len, y1 = cy + Math.sin(angle) * len;
-
-          const gradient = ctx.createLinearGradient(x0, y0, x1, y1);
-          gradient.addColorStop(0, randomColor());
-          gradient.addColorStop(1, randomColor());
-          ctx.fillStyle = gradient;
-          ctx.fillRect(0, 0, width, height);
-          
-          const imageData = ctx.getImageData(0, 0, width, height);
-          let binary = '';
-          const bytes = new Uint8Array(imageData.data.buffer);
-          const chunkSize = 8192;
-          for (let i = 0; i < bytes.length; i += chunkSize) {
-            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
-          }
-          const base64 = btoa(binary);
-
-          // 改用 fetchWithKey
-          const res = await fetchWithKey('/api/encode', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ base64, width, height, quality: parseFloat(quality) })
-          });
-          
-          const data = await res.json();
-          if (res.status === 401) throw new Error(data.error || 'API Key 无效');
-          if (!res.ok) throw new Error(data.error || 'Server error');
-          
-          out.textContent = `✅ 编码成功！\n原始大小: ${bytes.byteLength} 字节\nWebP 大小: ${data.size} 字节\n后端: ${data.backend}`;
-          
-          imgPreview.src = `data:image/webp;base64,${data.webpBase64}`;
-          imgPreview.style.display = 'block';
-
+            const res = await fetchWithKey(url);
+            const data = await res.json();
+            if (res.status === 401) throw new Error(data.error || 'API Key 无效');
+            
+            if (data._meta && data._meta.remaining_quota !== undefined) {
+              outElement.textContent = `[剩余额度: ${data._meta.remaining_quota} | 于北京时间 ${data._meta.reset_at} 重置]\n` + JSON.stringify(data, null, 2);
+            } else {
+              outElement.textContent = JSON.stringify(data, null, 2);
+            }
         } catch (err) {
-          out.className = 'result-box active error';
-          out.textContent = '❌ 编码失败: ' + err.message;
+            outElement.className = 'result-box active error';
+            outElement.textContent = '❌ 请求失败: ' + err.message;
         } finally {
-          btn.classList.remove('loading');
+            btn.classList.remove('loading');
         }
-      }
+    }
 
-      async function testLua(btn) {
-        const code = document.getElementById('lua-code').value;
-        const out = document.getElementById('output-lua');
-        btn.classList.add('loading');
-        out.className = 'result-box active';
-        out.textContent = '执行中...';
+    function testCompute(btn) { makeRequest(`/api/compute?n=${encodeURIComponent(document.getElementById('input-n').value)}`, btn, document.getElementById('output-compute')); }
+    function testCipher(btn) { makeRequest(`/api/cipher?text=${encodeURIComponent(document.getElementById('input-text').value)}&shift=${document.getElementById('input-shift').value}`, btn, document.getElementById('output-cipher')); }
 
-        try {
-          const res = await fetchWithKey('/api/eval', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code })
-          });
-          const data = await res.json();
-          
-          if (res.status === 401) throw new Error(data.error || 'API Key 无效');
-          
-          // 显示额度信息
-          if (data._meta && data._meta.remaining_quota !== undefined) {
-            // 把 resets_in_seconds 改成 reset_at
-            out.textContent = `[剩余额度: ${data._meta.remaining_quota} | 于北京时间 ${data._meta.reset_at} 重置]\n` + JSON.stringify(data, null, 2);
-          } else {
-            out.textContent = JSON.stringify(data, null, 2);
-          }
-          
-          if (!res.ok) out.className = 'result-box active error';
-        } catch (err) {
-          out.className = 'result-box active error';
-          out.textContent = '❌ 请求失败: ' + err.message;
-        } finally {
-          btn.classList.remove('loading');
-        }
-      }
+    async function testEncodeWebP(btn) {
+      const quality = document.getElementById('webp-quality').value;
+      const out = document.getElementById('output-webp');
+      const imgPreview = document.getElementById('webp-preview');
+      btn.classList.add('loading'); out.className = 'result-box active'; out.textContent = '生成中...'; imgPreview.style.display = 'none';
 
-      // ==========================================
-      // 测试新接口：Hash
-      // ==========================================
-      async function testHash(btn) {
-        const text = encodeURIComponent(document.getElementById('hash-text').value);
-        const out = document.getElementById('output-hash');
+      try {
+        const width = 256, height = 256;
+        const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        const randomColor = () => '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
+        const angle = Math.random() * Math.PI * 2, cx = width / 2, cy = height / 2, len = Math.max(width, height);
+        const gradient = ctx.createLinearGradient(cx - Math.cos(angle) * len, cy - Math.sin(angle) * len, cx + Math.cos(angle) * len, cy + Math.sin(angle) * len);
+        gradient.addColorStop(0, randomColor()); gradient.addColorStop(1, randomColor());
+        ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, height);
         
-        btn.classList.add('loading');
-        out.className = 'result-box active';
-        out.textContent = '计算中...';
-
-        try {
-          const res = await fetchWithKey(`/api/hash?text=${text}`);
-          const data = await res.json();
-          if (res.status === 401) throw new Error(data.error || 'API Key 无效');
-          out.textContent = `[剩余额度: ${data._meta.remaining_quota}]\n` + JSON.stringify(data, null, 2);
-        } catch (err) {
-          out.className = 'result-box active error';
-          out.textContent = '❌ 失败: ' + err.message;
-        } finally {
-          btn.classList.remove('loading');
-        }
-      }
-
-      // ==========================================
-      // 测试新接口：Markdown
-      // ==========================================
-      async function testMarkdown(btn) {
-        const md = document.getElementById('md-text').value;
-        const out = document.getElementById('output-markdown');
-        const preview = document.getElementById('preview-markdown');
+        const imageData = ctx.getImageData(0, 0, width, height);
+        let binary = ''; const bytes = new Uint8Array(imageData.data.buffer); const chunkSize = 8192;
+        for (let i = 0; i < bytes.length; i += chunkSize) { binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize)); }
         
-        btn.classList.add('loading');
-        out.className = 'result-box active';
-        out.textContent = '渲染中...';
-        preview.style.display = 'none';
+        const res = await fetchWithKey('/api/encode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base64: btoa(binary), width, height, quality: parseFloat(quality) }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Server error');
+        out.textContent = `✅ 编码成功！\n原始: ${bytes.byteLength} 字节\nWebP: ${data.size} 字节`;
+        imgPreview.src = `data:image/webp;base64,${data.webpBase64}`; imgPreview.style.display = 'block';
+      } catch (err) { out.className = 'result-box active error'; out.textContent = '❌ 失败: ' + err.message; } finally { btn.classList.remove('loading'); }
+    }
 
-        try {
-          const res = await fetchWithKey('/api/markdown', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ markdown: md })
-          });
-          const data = await res.json();
-          if (res.status === 401) throw new Error(data.error || 'API Key 无效');
-          
-          out.textContent = `[剩余额度: ${data._meta.remaining_quota}]\n` + JSON.stringify(data, null, 2);
-          
-          // 直接渲染 HTML 预览
-          preview.innerHTML = data.html;
-          preview.style.display = 'block';
-        } catch (err) {
-          out.className = 'result-box active error';
-          out.textContent = '❌ 失败: ' + err.message;
-        } finally {
-          btn.classList.remove('loading');
-        }
-      }
+    async function testLua(btn) {
+      const code = document.getElementById('lua-code').value;
+      const out = document.getElementById('output-lua');
+      btn.classList.add('loading'); out.className = 'result-box active'; out.textContent = '执行中...';
+      try {
+        const res = await fetchWithKey('/api/eval', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+        const data = await res.json();
+        if (res.status === 401) throw new Error(data.error || 'API Key 无效');
+        out.textContent = data._meta ? `[剩余额度: ${data._meta.remaining_quota}]\n${JSON.stringify(data, null, 2)}` : JSON.stringify(data, null, 2);
+        if (!res.ok) out.className = 'result-box active error';
+      } catch (err) { out.className = 'result-box active error'; out.textContent = '❌ 失败: ' + err.message; } finally { btn.classList.remove('loading'); }
+    }
 
-      // ==========================================
-      // 测试新接口：QRCode
-      // ==========================================
-      async function testQRCode(btn) {
-        const text = encodeURIComponent(document.getElementById('qr-text').value);
-        const out = document.getElementById('output-qrcode');
-        const preview = document.getElementById('preview-qrcode');
-        
-        btn.classList.add('loading');
-        out.className = 'result-box active';
-        out.textContent = '生成中...';
-        preview.style.display = 'none';
+    async function testHash(btn) {
+      const text = encodeURIComponent(document.getElementById('hash-text').value);
+      makeRequest(`/api/hash?text=${text}`, btn, document.getElementById('output-hash'));
+    }
 
-        try {
-          const res = await fetchWithKey(`/api/qrcode?text=${text}`);
-          const data = await res.json();
-          if (res.status === 401) throw new Error(data.error || 'API Key 无效');
-          
-          out.textContent = `[剩余额度: ${data._meta.remaining_quota}]\n` + JSON.stringify(data, null, 2);
-          
-          // 因为返回的是一段 <svg> 代码，直接塞进 innerHTML 就能显示出图像
-          preview.innerHTML = data.svg;
-          preview.style.display = 'block';
-        } catch (err) {
-          out.className = 'result-box active error';
-          out.textContent = '❌ 失败: ' + err.message;
-        } finally {
-          btn.classList.remove('loading');
-        }
-      }
+    async function testMarkdown(btn) {
+      const md = document.getElementById('md-text').value;
+      const out = document.getElementById('output-markdown');
+      const preview = document.getElementById('preview-markdown');
+      btn.classList.add('loading'); out.className = 'result-box active'; out.textContent = '渲染中...'; preview.style.display = 'none';
+      try {
+        const res = await fetchWithKey('/api/markdown', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ markdown: md }) });
+        const data = await res.json();
+        if (res.status === 401) throw new Error(data.error || 'API Key 无效');
+        out.textContent = `[剩余额度: ${data._meta.remaining_quota}]\n` + JSON.stringify(data, null, 2);
+        preview.innerHTML = data.html; preview.style.display = 'block';
+      } catch (err) { out.className = 'result-box active error'; out.textContent = '❌ 失败: ' + err.message; } finally { btn.classList.remove('loading'); }
+    }
+
+    async function testQRCode(btn) {
+      const text = encodeURIComponent(document.getElementById('qr-text').value);
+      const out = document.getElementById('output-qrcode');
+      const preview = document.getElementById('preview-qrcode');
+      btn.classList.add('loading'); out.className = 'result-box active'; out.textContent = '生成中...'; preview.style.display = 'none';
+      try {
+        const res = await fetchWithKey(`/api/qrcode?text=${text}`);
+        const data = await res.json();
+        if (res.status === 401) throw new Error(data.error || 'API Key 无效');
+        out.textContent = `[剩余额度: ${data._meta.remaining_quota}]\n` + JSON.stringify(data, null, 2);
+        preview.innerHTML = data.svg; preview.style.display = 'block';
+      } catch (err) { out.className = 'result-box active error'; out.textContent = '❌ 失败: ' + err.message; } finally { btn.classList.remove('loading'); }
+    }
   </script>
 </body>
 </html>
