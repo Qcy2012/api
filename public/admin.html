@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white font-sans p-8">
+  <div class="max-w-5xl mx-auto">
+    <div class="flex justify-between items-center mb-8">
+      <h1 class="text-3xl font-bold text-red-500">🛡️ 管理员控制台</h1>
+      <a href="/dashboard.html" class="text-indigo-400 hover:text-indigo-300">返回用户面板</a>
+    </div>
+
+    <div id="error-msg" class="hidden bg-red-900 text-red-200 p-4 rounded mb-4"></div>
+
+    <div class="bg-gray-800 rounded-lg overflow-hidden shadow-xl">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-gray-700">
+            <th class="p-4 border-b border-gray-600">用户邮箱</th>
+            <th class="p-4 border-b border-gray-600">API Key</th>
+            <th class="p-4 border-b border-gray-600">今日已用</th>
+          </tr>
+        </thead>
+        <tbody id="user-list">
+          <tr>
+            <td colspan="3" class="p-4 text-center text-gray-400">加载中...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    async function loadAdminData() {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) {
+        document.getElementById('error-msg').innerText = '未登录，请先登录普通账号。';
+        document.getElementById('error-msg').classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/admin', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        
+        if (!res.ok) throw new Error(data.error);
+
+        const tbody = document.getElementById('user-list');
+        tbody.innerHTML = '';
+        
+        data.users.forEach(user => {
+          const tr = document.createElement('tr');
+          tr.className = "hover:bg-gray-700 border-b border-gray-700";
+          tr.innerHTML = `
+            <td class="p-4">${user.email}</td>
+            <td class="p-4 font-mono text-sm text-green-400">${user.apiKey}</td>
+            <td class="p-4 font-bold text-indigo-400">${user.used}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        document.getElementById('error-msg').innerText = err.message;
+        document.getElementById('error-msg').classList.remove('hidden');
+      }
+    }
+
+    // 页面加载执行
+    loadAdminData();
+  </script>
+</body>
+</html>

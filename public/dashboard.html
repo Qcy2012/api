@@ -125,6 +125,11 @@
       额度每日北京时间 0:00 重置
     </p>
 
+    <!-- 管理员专属入口，默认隐藏 -->
+    <a id="admin-link" href="/admin.html" class="hidden block text-center mt-6 text-sm text-red-400 hover:text-red-300 font-bold">
+      ⚙️ 进入管理员后台
+    </a>
+
     <button class="logout-btn" onclick="logout()">退出登录</button>
   </div>
 
@@ -191,6 +196,10 @@
         document.getElementById('display-key').innerText = currentApiKey;
         document.getElementById('stat-used').innerText = data.used;
         document.getElementById('stat-limit').innerText = data.limit;
+        // 如果你是用 管理员邮箱 登录的，就显示管理员按钮
+        if (localStorage.getItem('user_email') === 'root@api.qcyblog.dpdns.org') {
+          document.getElementById('admin-link').classList.remove('hidden');
+        }
       } catch (err) {
         alert('获取 Key 失败：' + err.message);
         logout();

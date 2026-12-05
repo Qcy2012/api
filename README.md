@@ -1,99 +1,94 @@
 # 🚀 WebAssembly Serverless API Hub
 
-一个基于 **Node.js + TypeScript + WebAssembly (WASM)** 的高性能 Serverless API 演示项目。本项目完全脱离了繁琐的本地 C++ 原生编译（无需 `node-gyp`、MSVC 或 Visual Studio），通过 Emscripten 将 C/C++ 代码编译为平台无关的 WASM，并完美部署于 Vercel。
+一个基于 **Node.js + TypeScript + WebAssembly (WASM)** 构建的商业级 Serverless API 平台。本项目彻底摆脱了传统 Node.js 原生插件（`.node`）繁琐的跨平台编译噩梦，通过 Emscripten 将硬核的 C/C++ 算法库编译为 WASM，并完美运行在 Vercel Serverless 环境中。
 
 ## ✨ 核心特性
 
-*   **无原生编译依赖**：摆脱 `node-gyp` 和跨平台二进制编译的痛苦，本地和云端零 C++ 编译依赖。
-*   **跨语言沙箱计算**：内置基于 `omnilua` 的 Lua 代码安全沙箱，支持超时控制与指令数限制，可作为动态规则引擎。
-*   **高性能图像处理**：集成 Google `libwebp` C 库，直接在 Serverless 环境中进行极速 WebP 图像编码。
-*   **Serverless 原生限流**：利用 Upstash Redis 和 `@upstash/ratelimit` 实现基于 HTTP 的分布式滑动窗口限流，不占用额外的 Active CPU 时间。
-*   **现代化交互文档**：提供一个带有毛玻璃特效和实时测试功能的 GUI API 文档页面。
+- **无原生编译依赖**：零 `node-gyp`、零 MSVC，一次编译，跨平台/跨云端运行。
+- **硬核 C++ 算力**：内置大数运算 (`__int128`)、XXH32 极速哈希、Markdown 渲染以及真正的 QRCode 生成。
+- **高性能图像处理**：集成 Google `libwebp` C 库，在边缘进行极速 WebP 图像编码压缩。
+- **跨语言沙箱**：基于 `omnilua` 的 Lua 代码安全隔离沙箱，支持超时熔断与指令数限制。
+- **完整 SaaS 生态**：自带 JWT 注册登录、API Key 生成、Upstash Redis 每日额度扣减与滑动窗口限流。
+- **开发者体验拉满**：全暗黑毛玻璃 UI 文档、实时在线测试、一键生成 cURL 调用代码。
 
 ## 🛠️ 技术栈
 
-*   **后端框架**: Node.js (Express 本地调试 / Vercel Functions 线上)
-*   **开发语言**: TypeScript, C/C++ (通过 Emscripten 编译), Lua
-*   **部署平台**: Vercel
-*   **限流服务**: Upstash Redis
-*   **前端文档**: 原生 HTML / CSS / Vanilla JS
+- **后端**: Node.js, TypeScript, Express (本地), Vercel Functions (线上)
+- **核心计算**: C/C++, Emscripten, WebAssembly
+- **数据与鉴权**: Upstash Redis, JWT
+- **前端**: 原生 HTML / CSS / Vanilla JS
 
 ## 📂 项目结构
 
-```plain
-api/                        # Vercel Serverless 路由目录
-├── compute.ts              # GET /api/compute - C++ 大数累加
-├── cipher.ts               # GET /api/cipher  - C++ 字符串加密
-├── encode.ts               # POST /api/encode  - libwebp 图像编码
-└── eval.ts                 # POST /api/eval    - Lua 安全沙箱执行
+```text
+api/                        # Vercel Serverless 路由
+├── compute.ts              # C++ 大数累加
+├── cipher.ts               # C++ 字符串加密
+├── hash.ts                 # C++ XXH32 哈希
+├── markdown.ts             # C++ Markdown 渲染
+├── qrcode.ts               # C++ 二维码生成
+├── encode.ts               # libwebp 图像编码
+├── eval.ts                 # Lua 沙箱执行
+├── login.ts / register.ts  # JWT 认证
+└── generate-key.ts         # API Key 生成
 public/
-└── index.html              # API GUI 可视化文档与测试页面
+├── index.html              # API 交互式文档主页
+└── dashboard.html          # 用户控制台
 src/
 ├── lib/
-│   └── rate-limit.ts       # Upstash Redis 限流配置
-├── native/
-│   ├── math.cpp            # 核心 C++ 计算源码
-│   ├── webp.c              # libwebp 编码胶水代码
-│   ├── index.ts            # C++ WASM 加载器与调用封装
-│   ├── webp.ts             # libwebp WASM 加载器与调用封装
-│   └── sandbox.ts          # Lua 沙箱加载器与执行逻辑
-├── types/                  # TypeScript 类型声明
+│   ├── auth.ts             # JWT & 额度鉴权
+│   └── rate-limit.ts       # Upstash 限流配置
+├── native/                 # C/C++ 源码与 TS 封装
+│   ├── math.cpp            # 大数与加密算法
+│   ├── hash.cpp            # XXH32 算法
+│   ├── markdown.cpp        # Markdown 渲染
+│   ├── qrcode.cpp          # 二维码生成胶水层
+│   ├── qrcodegen.c/.h      # 官方 QR 生成库
+│   ├── webp.c              # libwebp 胶水层
+│   └── index.ts / webp.ts  # WASM 加载器
 └── server.ts               # 本地 Express 调试入口
-wasm/
-├── math.wasm               # 编译后的 C++ 计算模块
-└── webp.wasm               # 编译后的 libwebp 模块
+wasm/                       # 编译产物 (.wasm)
 scripts/
-└── build-wasm.mjs          # 一键编译 C/C++ 到 WASM 的 Node 脚本
-build-tools/                # 本地编译工具链 (不提交到 Git)
-├── emsdk/                  # Emscripten 编译环境
-└── libwebp/                # libwebp 源码
+└── build-wasm.mjs          # 自动扫描并编译 C/C++ 到 WASM 的脚本
 ```
 
-## 🚀 快速开始 (本地开发)
+## 🚀 本地开发
 
 ### 1. 环境准备
-确保安装了 Node.js (>= 18) 和 Python (用于 Emscripten)。如果需要在本地重新编译 WASM，请安装 [Emscripten SDK (emsdk)](https://emscripten.org/docs/getting_started/downloads.html)。
+安装 Node.js (>= 18) 和 Python。如果需修改 C/C++ 代码，请安装 [Emscripten SDK (emsdk)](https://emscripten.org/docs/getting_started/downloads.html)。
 
 ### 2. 安装依赖
-```shell
+```bash
 npm install
 ```
 
-### 3. 编译 WASM 模块 (可选)
-如果你修改了 `src/native/` 下的 C/C++ 代码，需要重新编译：
-
-```shell
-# 编译 C++ 数学计算模块 (math.wasm)
+### 3. 编译 WASM 模块
+```bash
+# 编译所有核心 C/C++ 算法
 npm run build:wasm
 
-# 编译 libwebp 图像处理模块 (webp.wasm)
+# 单独编译 libwebp
 npm run build:webp
 ```
 
 ### 4. 启动本地服务
-```shell
+```bash
 npm run dev
 ```
-访问 `http://localhost:3000` 即可看到带有交互功能的 API 文档页面。
+访问 `http://localhost:3000` 即可。
 
 ## ☁️ 部署到 Vercel
 
-1. 将代码推送到 GitHub 仓库。
-2. 在 Vercel 导入该项目，框架选择 **Other**。
-3. **关键配置（环境变量）**：
-   * 因为 `omnilua` 是以 ESM (`.mjs`) 形式发布的，Vercel 默认的 CommonJS 加载会报错，必须在 Vercel 的环境变量中添加：
-     * `NODE_OPTIONS` = `--experimental-require-module`
-   * 配置 Upstash Redis 限流服务：
-     * 在 Vercel 控制台通过 Integrations 安装 Upstash Redis，并确保注入 `UPSTASH_REDIS_REST_URL` 和 `UPSTASH_REDIS_REST_TOKEN`（或手动添加）。
-4. 点击 Deploy 即可。
+1. 导入项目到 Vercel。
+2. **核心环境变量配置**：
+   - `NODE_OPTIONS` = `--experimental-require-module --experimental-wasi-unstable-preview1`
+   - `JWT_SECRET` = `你的随机密钥`
+   - `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`（通过 Vercel 集成获取）
+3. 点击 Deploy 即可。
 
-## 🧠 架构设计心得
+## 🧠 架构避坑指南 (The Hard Way)
 
-1. **为何使用 WASM 而不是 `.node` 原生扩展？**
-   原生的 C++ 扩展（`.node`）需要与 Node.js 的 ABI 严格绑定，且在不同操作系统（Windows / Linux）之间无法通用。这不仅导致本地编译极其痛苦（需要配置 MSVC 等），在 Vercel 的 Linux 构建环境中也极易失败。WebAssembly 作为平台无关的字节码，完美解决了“一次编译，到处运行”的问题。
-
-2. **Lua 沙箱的隔离性**
-   在 `/api/eval` 中，我们使用 `omnilua` 限制了最大指令数（100 万）和内存（16MB），并在 JS 层加入了 1.5 秒的强制超时控制。由于执行环境完全在 WASM 虚拟机和 Vercel 函数隔离中，用户传入的恶意代码（如 `while true do end`）无法影响宿主机，请求超时后即被强行熔断。
-
-3. **Serverless 限流的挑战**
-   传统的 Redis 客户端依赖 TCP 长连接，这在 Serverless 环境中极易导致连接池耗尽和冷启动卡顿。Upstash 提供了基于 HTTP 的 REST 接口，配合 `@upstash/ratelimit` 滑动窗口算法，不仅能精确限制频率，还完美契合 Vercel 的边缘网络。
+1. **为何不用原生 `.node`**：原生扩展依赖 ABI，且 Windows 下编译极其痛苦。WASM 完美解决了跨平台问题。
+2. **Vercel ESM 报错**：因为 `omnilua` 只有 ESM 版本，Vercel 的 CommonJS 运行时会报错，必须通过 `NODE_OPTIONS` 开启实验性支持。
+3. **WASI 依赖**：像 `qrcodegen` 和 `libwebp` 这种底层 C 库会引入操作系统接口依赖。需在 Node.js 端引入 `WASI` 注入 `wasi_snapshot_preview1`。
+4. **内存视图分离**：WASM 扩容后旧的 `ArrayBuffer` 会 detached。每次读写 WASM 内存前，必须重新从 `exports.memory.buffer` 创建 `Uint8Array`。
