@@ -208,6 +208,54 @@
     .result-box.error { color: #f87171; }
     .result-box.active { display: block; }
 
+    /* 右上角登录按钮样式 */
+    .auth-btn-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 100;
+      animation: fadeInDown 0.8s ease-out;
+    }
+
+    .auth-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(30, 41, 59, 0.6);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      padding: 10px 20px;
+      border-radius: 50px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    /* 鼠标悬浮时的灵动效果 */
+    .auth-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      background: rgba(99, 102, 241, 0.2);
+      border-color: rgba(99, 102, 241, 0.6);
+      box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2), 0 0 15px rgba(99, 102, 241, 0.3);
+      color: #818cf8;
+    }
+
+    /* 按钮里的用户图标 */
+    .auth-icon {
+      width: 18px;
+      height: 18px;
+      transition: transform 0.3s ease;
+    }
+
+    .auth-btn:hover .auth-icon {
+      transform: scale(1.15) rotate(-5deg);
+    }
+
     /* 动画定义 */
     @keyframes fadeInUp {
       from { opacity: 0; transform: translateY(20px); }
@@ -231,6 +279,16 @@
 </head>
 <body>
   <div class="container">
+    <!-- 右上角登录/注册按钮 -->
+    <div class="auth-btn-container">
+      <a href="/dashboard.html" class="auth-btn">
+        <svg class="auth-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+        </svg>
+        登录 / 注册
+      </a>
+    </div>
+
     <header>
       <h1>C++ (WASM) API Explorer</h1>
       <p>极速、无状态的 WebAssembly 计算引擎</p>
@@ -311,6 +369,25 @@ print(string.format('{"name":"%s","score":%d}', t.name, t.score))</textarea>
         const savedKey = localStorage.getItem('apiKey');
         if (savedKey) {
           document.getElementById('global-api-key').value = savedKey;
+        }
+      });
+
+      document.addEventListener('DOMContentLoaded', () => {
+        // 检查是否已登录
+        const token = localStorage.getItem('jwt_token');
+        if (token) {
+          const btn = document.querySelector('.auth-btn');
+          if (btn) {
+            btn.innerHTML = `
+              <svg class="auth-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+              </svg>
+              进入控制台
+            `;
+            // 如果你想让登录状态的颜色变绿一点，可以动态加个 class
+            btn.style.borderColor = "rgba(16, 185, 129, 0.4)";
+            btn.style.color = "#34d399";
+          }
         }
       });
 
