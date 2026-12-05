@@ -1,0 +1,47 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "C++ WASM API",
+    "description": "极速、无状态的 WebAssembly 计算引擎",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://api.qcyblog.dpdns.org"
+    }
+  ],
+  "paths": {
+    "/api/hash": {
+      "get": {
+        "summary": "计算字符串的 XXH32 Hash",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "成功" }
+        }
+      }
+    },
+    "/api/qrcode": {
+      "get": {
+        "summary": "生成二维码 SVG 图像",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "成功" }
+        }
+      }
+    }
+  }
+}

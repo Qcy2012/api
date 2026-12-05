@@ -117,6 +117,9 @@
     <header>
       <h1>C++ (WASM) API Explorer</h1>
       <p>极速、无状态的 WebAssembly 计算引擎</p>
+      <a href="/openapi.json" target="_blank" style="display: inline-block; margin-top: 15px; padding: 8px 16px; background: rgba(16, 185, 129, 0.1); border: 1px solid #10b981; color: #10b981; border-radius: 8px; text-decoration: none; font-size: 0.9rem;">
+        📄 下载 OpenAPI 规范
+      </a>
     </header>
 
     <!-- API Key 配置区 -->
@@ -251,20 +254,33 @@ print(string.format('{"name":"%s","score":%d}', t.name, t.score))</textarea>
       }
     }
 
-    // 全局唯一的代码生成器
+    // 升级版的多语言代码生成器
     function showCode(method, endpoint, queryParams = '', bodyData = null) {
       const key = localStorage.getItem('apiKey') || 'YOUR_API_KEY_HERE';
       const baseUrl = window.location.origin;
       const url = `${baseUrl}/api/${endpoint}${queryParams}`;
       
-      // 这里加上换行符 \n，提示里能正常显示，如果要在 HTML 里展示需要额外替换
-      let curlCmd = `curl -X ${method} "${url}" \\\n  -H "Authorization: Bearer ${key}"`;
-      
-      if (bodyData) {
-        curlCmd += ` \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(bodyData)}'`;
-      }
-      
-      prompt('复制以下 cURL 命令:', curlCmd);
+      const snippets = {
+        curl: `curl -X ${method} "${url}" \\\n  -H "Authorization: Bearer ${key}"` + (bodyData ? ` \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(bodyData)}'` : ''),
+        
+        js: `fetch("${url}", {\n  method: "${method}",\n  headers: {\n    "Authorization": "Bearer ${key}"${bodyData ? ',\\n    "Content-Type": "application/json"' : ''}\n  }${bodyData ? `,\n  body: JSON.stringify(${JSON.stringify(bodyData, null, 2)})` : ''}\n})\n.then(res => res.json())\n.then(data => console.log(data));`,
+        
+        python: `import requests\n\nurl = "${url}"\nheaders = {\n    "Authorization": "Bearer ${key}"${bodyData ? ',\\n    "Content-Type": "application/json"' : ''}\n}${bodyData ? `\ndata = ${JSON.stringify(bodyData, null, 4)}\n\nresponse = requests.${method.toLowerCase()}(url, headers=headers, json=data)` : `\n\nresponse = requests.${method.toLowerCase()}(url, headers=headers)`}\nprint(response.json())`,
+        
+        go: `package main\n\nimport (\n    "fmt"\n    "net/http"\n    "strings"\n    "io"\n)\n\nfunc main() {\n    url := "${url}"\n    payload := strings.NewReader(\`${bodyData ? JSON.stringify(bodyData) : ''}\`)\n    req, _ := http.NewRequest("${method}", url, payload)\n    req.Header.Add("Authorization", "Bearer ${key}")${bodyData ? '\\n    req.Header.Add("Content-Type", "application/json")' : ''}\n    res, _ := http.DefaultClient.Do(req)\n    defer res.Body.Close()\n    body, _ := io.ReadAll(res.Body)\n    fmt.Println(string(body))\n}`
+      };
+
+      // 弹出一个简单的交互菜单
+      const lang = prompt("请选择你要生成的代码语言 (curl / js / python / go):", "curl");
+      if (!lang) return;
+
+      const snippet = snippets[lang.toLowerCase()];
+      if (!snippet) return alert("不支持的语言，请输入 curl, js, python 或 go");
+
+      // 将代码片段复制到剪贴板
+      navigator.clipboard.writeText(snippet).then(() => {
+        alert(`✅ ${lang} 代码已复制到剪贴板！\n\n${snippet}`);
+      });
     }
 
     async function fetchWithKey(url, options = {}) {
