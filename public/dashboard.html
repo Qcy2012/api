@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>API Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white font-sans p-8">
+  <div class="max-w-2xl mx-auto">
+    <h1 class="text-3xl font-bold mb-6 text-indigo-400">Developer Dashboard</h1>
+    
+    <!-- 注册/登录区域 -->
+    <div class="bg-gray-800 p-6 rounded-lg mb-6">
+      <h2 class="text-xl mb-4">获取 API Key</h2>
+      <input type="email" id="email" placeholder="you@example.com" class="w-full p-2 mb-3 bg-gray-700 rounded border border-gray-600 focus:outline-none focus:border-indigo-500">
+      <button onclick="generateKey()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded font-bold">生成 Key</button>
+      <div id="key-result" class="mt-4 hidden">
+        <p class="text-sm text-gray-400">你的 API Key (请妥善保存):</p>
+        <code class="block p-3 bg-black rounded text-green-400 mt-1 break-all" id="api-key-display"></code>
+      </div>
+    </div>
+
+    <!-- 用量统计 -->
+    <div class="bg-gray-800 p-6 rounded-lg">
+      <h2 class="text-xl mb-4">当前套餐: Free Tier</h2>
+      <div class="flex justify-between items-center mb-2">
+        <span>已用请求数</span>
+        <span id="quota-display" class="font-mono">0 / 100</span>
+      </div>
+      <div class="w-full bg-gray-700 rounded-full h-2.5">
+        <div id="quota-bar" class="bg-indigo-500 h-2.5 rounded-full" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 这里可以调用你后端的 /api/register 接口
+    async function generateKey() {
+      const email = document.getElementById('email').value;
+      if (!email) return alert('请输入邮箱');
+      
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+      
+      if (data.apiKey) {
+        document.getElementById('key-result').classList.remove('hidden');
+        document.getElementById('api-key-display').textContent = data.apiKey;
+        // 记住 Key 以便后续查询用量
+        localStorage.setItem('apiKey', data.apiKey);
+      }
+    }
+  </script>
+</body>
+</html>
